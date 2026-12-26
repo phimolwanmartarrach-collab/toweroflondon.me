@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tower of London Test</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;700&display=swap">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+
+        <!-- หน้ากรอกข้อมูลนักเรียน -->
+        <section id="loginScreen">
+            <h1>Tower of London Test</h1>
+            <p>เกมวางแผนลูกบอล</p>
+
+            <div class="panel">
+                <h2>🏫 ใส่รหัสห้องเรียนของหนู</h2>
+                <input id="classCode" class="big-input" type="text" inputmode="numeric"
+                       autocomplete="off" placeholder="รหัสห้อง" maxlength="12">
+                <p id="loginError" class="error"></p>
+                <button class="go wide" id="classNextButton" onclick="loadClass()">ถัดไป ▶</button>
+            </div>
+
+            <details id="teacherSetup" class="panel setup">
+                <summary>⚙ สำหรับครู (ตั้งค่าการวัด / กรอกรหัสนักเรียนเอง)</summary>
+
+                <div class="form-grid">
+                    <label>ครั้งที่วัด
+                        <select id="measurement">
+                            <option value="ก่อนเรียน">ก่อนเรียน</option>
+                            <option value="หลังเรียน">หลังเรียน</option>
+                            <option value="ติดตามผล">ติดตามผล</option>
+                        </select>
+                    </label>
+                    <label>ผู้ทดสอบ
+                        <input id="examiner" type="text" placeholder="ชื่อ/รหัสผู้ทดสอบ">
+                    </label>
+                    <label>วันที่
+                        <input id="testDate" type="date">
+                    </label>
+                </div>
+
+                <h3 class="sec">กรอกข้อมูลนักเรียนเอง (ใช้เมื่อไม่มีอินเทอร์เน็ต หรือให้ทำซ้ำ)</h3>
+                <div class="form-grid">
+                    <label>รหัสนักเรียน
+                        <input id="studentCode" type="text" placeholder="กรอกรหัสนักเรียน">
+                    </label>
+                    <label>ห้อง
+                        <input id="classRoom" type="text" placeholder="เช่น ป.3/1">
+                    </label>
+                    <label>เลขที่
+                        <input id="studentNo" type="text" placeholder="เลขที่">
+                    </label>
+                </div>
+                <button onclick="startTest()">เริ่มทดสอบ (กรอกเอง)</button>
+
+                <button id="resumeButton" class="back" onclick="resumeTest()" hidden></button>
+                <button id="recoverButton" class="secondary" onclick="recoverBackup()" hidden>
+                    ดาวน์โหลดข้อมูลที่ค้างจากครั้งก่อน (ไฟล์ Excel)
+                </button>
+            </details>
+        </section>
+
+        <!-- หน้าเลือกชื่อนักเรียน -->
+        <section id="pickScreen" hidden>
+            <h1 id="pickTitle">ห้อง</h1>
+            <div class="panel">
+                <h2>👆 แตะชื่อของหนู</h2>
+                <input id="pickSearch" type="search" autocomplete="off" placeholder="🔍 พิมพ์เลขที่หรือชื่อ">
+                <div id="pickGrid" class="pick-grid"></div>
+                <p id="pickEmpty" class="error" hidden>ไม่พบชื่อนี้ ลองพิมพ์ใหม่หรือเลื่อนหานะ</p>
+                <button class="secondary" onclick="backToClassCode()">◀ เปลี่ยนห้อง</button>
+            </div>
+
+            <div id="confirmBox" class="overlay" hidden>
+                <div class="confirm-card">
+                    <p>หนูคือ</p>
+                    <p id="confirmName" class="who-big"></p>
+                    <button class="go wide" onclick="confirmStudent()">✔ ใช่ เริ่มเลย</button>
+                    <button class="secondary wide" onclick="closeConfirm()">ไม่ใช่</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- หน้ากระดานทดสอบ (มุมมองนักเรียน) -->
+        <section id="testScreen" hidden>
+
+            <h1>Tower of London Test</h1>
+
+            <div class="info">
+                <span>ข้อ: <b id="currentItemDisplay">-</b></span>
+                <span>จำนวนครั้งที่ต้องย้าย: <b id="requiredMovesDisplay">-</b></span>
+            </div>
+
+            <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+
+            <div class="play-area">
+
+            <div class="panel">
+                <h2>🎯 ภาพเป้าหมาย</h2>
+                <img id="targetImage"
+                     src="images/example.png"
+                     alt="ภาพเป้าหมาย Tower of London"
+                     class="target-image">
+            </div>
+
+            <div class="panel">
+                <h2>🖐️ กระดานของหนู</h2>
+                <p class="help">👆 แตะเสาเพื่อหยิบลูกบน แล้วแตะเสาที่จะวาง</p>
+
+                <div class="board">
+
+                    <div class="peg-area">
+                        <div class="peg-label">ใส่ได้ 3 ลูก</div>
+                        <div class="peg tall" id="peg3" onclick="pegClick(3)"></div>
+                    </div>
+
+                    <div class="peg-area">
+                        <div class="peg-label">ใส่ได้ 2 ลูก</div>
+                        <div class="peg medium" id="peg2" onclick="pegClick(2)"></div>
+                    </div>
+
+                    <div class="peg-area">
+                        <div class="peg-label">ใส่ได้ 1 ลูก</div>
+                        <div class="peg short" id="peg1" onclick="pegClick(1)"></div>
+                    </div>
+
+                </div>
+
+                <p id="message">รอครูให้เริ่ม</p>
+                <!-- ปุ่มของนักเรียน: แสดงแทนข้อความเมื่อจบข้อ -->
+                <button id="studentNextButton" class="go student-next" onclick="startNextItem()" hidden></button>
+            </div>
+
+            </div>
+
+            <!-- แผงผู้ทดสอบ: กดค้างปุ่ม "ครู" 1 วินาที หรือกด Alt+E -->
+            <button id="examinerToggle" class="examiner-toggle">👩‍🏫 ครู (กดค้าง)</button>
+
+            <div id="examinerPanel" class="examiner-panel" hidden>
+                <div class="examiner-card">
+                    <div class="examiner-head">
+                        <span><b>สำหรับครู</b> · รหัส <b id="showCode"></b></span>
+                        <button class="secondary" onclick="closeExaminerPanel()">✕ ปิด</button>
+                    </div>
+
+                    <div class="examiner-stats">
+                        <div>ลองครั้งที่<b id="trialDisplay">-</b></div>
+                        <div>ย้ายแล้ว<b id="moveCount">0</b></div>
+                        <div>เวลาคิด (วิ)<b id="planningDisplay">-</b></div>
+                        <div>เวลาย้าย (วิ)<b id="executionDisplay">-</b></div>
+                    </div>
+
+                    <div id="startButtons">
+                        <button class="go wide" onclick="startExample()">▶ เริ่มข้อตัวอย่าง</button>
+                        <button class="secondary wide" onclick="startFirstItem()">ข้ามไปเริ่มข้อ 1</button>
+                    </div>
+                    <button id="nextItemButton" class="go wide" onclick="startNextItem()" hidden>ข้อถัดไป</button>
+                    <button class="danger wide" onclick="endTrial()">✖ ยุติการลองครั้งนี้</button>
+
+                    <details>
+                        <summary>ตัวเลือกอื่น</summary>
+                        <div class="more-grid">
+                            <button class="back" onclick="goPreviousItem()">◀ ข้อก่อน</button>
+                            <button class="back" onclick="restartItem()">↻ ทำข้อนี้ใหม่</button>
+                            <button class="danger" onclick="skipItem()">ข้ามทั้งข้อ</button>
+                            <button class="back" onclick="goToLogin()">⌂ หน้าแรก</button>
+                            <button class="secondary" onclick="downloadProgress()">⬇ ไฟล์ Excel</button>
+                        </div>
+                    </details>
+                    <p class="sync-status"></p>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- หน้าผลของนักเรียน -->
+        <section id="studentScreen" hidden>
+            <h1>🎉 เก่งมาก ทำครบแล้ว</h1>
+            <div class="panel">
+                <p class="big">หนูได้ดาว</p>
+                <p class="star-total">⭐ <b id="starTotal">0</b> <span>จาก 36</span></p>
+                <p class="big">ผ่านตั้งแต่ครั้งแรก <b id="firstTotal">0</b> ข้อ</p>
+                <div id="starGrid" class="star-grid"></div>
+                <button class="secondary" onclick="showSummary()">สำหรับครู: ดูสรุปผล</button>
+            </div>
+        </section>
+
+        <!-- หน้าสรุปผล -->
+        <section id="summaryScreen" hidden>
+            <h1>สรุปผลการทดสอบ</h1>
+            <p id="summaryWho" class="who"></p>
+
+            <div class="panel">
+                <div id="incompleteBanner" class="banner" hidden></div>
+
+                <h3 class="sec">① ผลที่ใช้ในงานวิจัย</h3>
+                <div class="score-row">
+                    <div class="score-card main">
+                        <span class="label">จำนวนข้อที่ทำได้ในครั้งแรก</span>
+                        <strong id="mainScore">0</strong>
+                        <span class="of">จาก 12 ข้อ</span>
+                        <small>จำนวนข้อที่ผ่านในการลองครั้งที่ 1</small>
+                    </div>
+                    <div class="score-card">
+                        <span class="label">คะแนนรวมทั้งหมด</span>
+                        <strong id="totalScore">0</strong>
+                        <span class="of">จาก 36 คะแนน</span>
+                        <small>ผ่านครั้งที่ 1 ได้ 3 · ครั้งที่ 2 ได้ 2 · ครั้งที่ 3 ได้ 1</small>
+                    </div>
+                    <div class="score-card">
+                        <span class="label">ทำได้ในครั้งแรกและเสร็จใน 60 วินาที</span>
+                        <strong id="within60Score">0</strong>
+                        <span class="of">จาก 12 ข้อ</span>
+                        <small>ผ่านครั้งที่ 1 และเวลาเสร็จไม่เกิน 60 วินาที</small>
+                    </div>
+                </div>
+                <div class="score-row small">
+                    <div class="score-card">
+                        <span class="label">เวลาคิดก่อนย้ายลูกแรก (เฉลี่ย)</span>
+                        <strong id="avgPlanning">-</strong>
+                        <span class="of">วินาที</span>
+                        <small id="avgPlanningN"></small>
+                    </div>
+                    <div class="score-card">
+                        <span class="label">เวลาที่ใช้ย้ายจนเสร็จ (เฉลี่ย)</span>
+                        <strong id="avgExecution">-</strong>
+                        <span class="of">วินาที</span>
+                        <small id="avgExecutionN"></small>
+                    </div>
+                </div>
+
+                <h3 class="sec">② ผลรายข้อ</h3>
+                <div class="table-tools">
+                    <div class="legend">
+                        <span><i class="chip ok">✔</i> ผ่าน</span>
+                        <span><i class="chip bad">✘</i> ไม่ผ่าน</span>
+                        <span><i class="chip none">–</i> ไม่ได้ลอง</span>
+                        <span class="pill s3">3</span><span class="pill s2">2</span><span class="pill s1">1</span><span class="pill s0">0</span> คะแนนของข้อ
+                    </div>
+                    <label class="toggle"><input type="checkbox" id="showSeq"> แสดงลำดับการย้าย</label>
+                </div>
+
+                <div class="table-wrap">
+                    <table id="summaryTable" class="summary-table">
+                        <thead>
+                            <tr>
+                                <th rowspan="2">ข้อ</th>
+                                <th rowspan="2">ต้องย้าย<br>(ครั้ง)</th>
+                                <th colspan="3">ผลการลอง (ย้ายจริง)</th>
+                                <th rowspan="2">คะแนน</th>
+                                <th colspan="2">เวลาครั้งที่ 1 (วินาที)</th>
+                            </tr>
+                            <tr>
+                                <th>ครั้งที่ 1</th>
+                                <th>ครั้งที่ 2</th>
+                                <th>ครั้งที่ 3</th>
+                                <th>คิดก่อน<br>ย้ายลูกแรก</th>
+                                <th>เสร็จ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="summaryBody"></tbody>
+                    </table>
+                </div>
+                <p class="foot">ใต้วงกลม: <b>ย้ายเกิน +N</b> = จัดได้เหมือนภาพแต่ย้ายเกินกำหนด N ครั้ง · <b>ไม่จบ</b> = ครูยุติก่อนจัดได้ ·
+                    <b>แก้เสาเต็ม</b> = ใช้สิทธิ์แก้การใส่เกินความจุ · <b>ผิดกติกา</b> = ใส่เกินความจุซ้ำ ·
+                    เวลานับจากแสดงภาพ ("คิดก่อนย้ายลูกแรก" = จนหยิบลูกแรก, "เสร็จ" = จนย้ายครั้งสุดท้ายเสร็จ)</p>
+
+                <h3 class="sec">③ ข้อมูลประกอบการตีความ</h3>
+                <table class="facts">
+                    <tbody id="factsBody"></tbody>
+                </table>
+
+                <p class="sync-status"></p>
+
+                <label class="note-label">หมายเหตุ
+                    <input id="summaryNote" type="text"
+                           placeholder="เช่น แยกสีแดงกับสีเขียวไม่ได้ มีสิ่งรบกวนระหว่างทดสอบ">
+                </label>
+
+                <button class="back" onclick="backToTest()">◀ กลับไปหน้าทดสอบ</button>
+                <button class="secondary" onclick="showStudentResult()">⭐ หน้าผลของนักเรียน</button>
+                <button onclick="downloadCsv()">ดาวน์โหลดผลเป็นไฟล์ Excel</button>
+                <button class="go" onclick="nextStudent()">ทดสอบคนต่อไป ▶</button>
+            </div>
+        </section>
+
+    </div>
+
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

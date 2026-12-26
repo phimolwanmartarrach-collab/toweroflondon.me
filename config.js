@@ -1,0 +1,2 @@
+// วางลิงก์ Web app จาก Google Apps Script ระหว่างเครื่องหมายคำพูด (ลงท้ายด้วย /exec)
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbzJSJki8xzZWjHjLmK5UAEvtUr2xuS2sF-6uGt2ZrS8BpRlTpBw7ReHNk88LR-SKFJq/exec";
